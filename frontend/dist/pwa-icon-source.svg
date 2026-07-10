@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Full-bleed background so this works as a maskable icon too (the OS
+       applies its own shape crop - circle, squircle, etc. - so the
+       important content below is kept within a safe center zone). -->
+  <rect width="512" height="512" fill="#14213D"/>
+
+  <!-- Ledger card, amber to match the app's accent color / sidebar brand dot -->
+  <rect x="156" y="132" width="200" height="248" rx="22" fill="#E8A33D"/>
+
+  <!-- Ledger rows -->
+  <rect x="184" y="176" width="144" height="18" rx="6" fill="#14213D"/>
+  <rect x="184" y="220" width="144" height="18" rx="6" fill="#14213D"/>
+  <rect x="184" y="264" width="90" height="18" rx="6" fill="#14213D"/>
+
+  <!-- Underline accent -->
+  <rect x="184" y="322" width="144" height="10" rx="5" fill="#14213D" opacity="0.35"/>
+</svg>
