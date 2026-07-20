@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { format } from 'date-fns';
 import {
@@ -30,9 +30,20 @@ export default function Expenses() {
   const [pendingDelete, setPendingDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
+  // The list below is paginated (10 per page) by the backend, so the
+  // on-screen `expenses` array is only ever ONE page's worth. The total
+  // therefore has to come from the server (which sums every matching
+  // expense, not just the page shown) rather than being computed by
+  // summing `expenses` client-side - otherwise it would silently only
+  // reflect whichever page happened to be loaded.
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalAmount, setTotalAmount] = useState(0);
+
   const loadExpenses = useCallback(() => {
     setLoading(true);
-    const params = {};
+    const params = { page };
     if (filters.category) params.category = filters.category;
     if (filters.from) params.dateFrom = filters.from;
     if (filters.to) params.dateTo = filters.to;
@@ -40,14 +51,18 @@ export default function Expenses() {
 
     getExpenses(params)
       .then((res) => {
-        const data = res.data?.data || res.data || [];
+        const body = res.data || {};
+        const data = body.data || [];
         setExpenses(Array.isArray(data) ? data : []);
+        setTotalPages(body.totalPages || 1);
+        setTotalCount(body.totalCount || 0);
+        setTotalAmount(body.totalAmount || 0);
         setError('');
       })
       .catch(() => setError('Could not load expenses.'))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filters.category, filters.from, filters.to, filters.search]);
+  }, [filters.category, filters.from, filters.to, filters.search, page]);
 
   useEffect(() => {
     getCategories()
@@ -62,13 +77,9 @@ export default function Expenses() {
     loadExpenses();
   }, [loadExpenses]);
 
-  const totalShown = useMemo(
-    () => expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
-    [expenses]
-  );
-
   const handleFilterChange = (e) => {
     setFilters((f) => ({ ...f, [e.target.name]: e.target.value }));
+    setPage(1); // a changed filter invalidates whatever page we were on
   };
 
   const openAdd = () => {
@@ -119,8 +130,9 @@ export default function Expenses() {
     <div>
       <div className="d-flex flex-wrap gap-3 justify-content-between align-items-center mb-4">
         <div>
-          <p className="text-muted mb-0 small">Total shown</p>
-          <span className="money fs-4 fw-semibold">{formatCurrency(totalShown)}</span>
+          <p className="text-muted mb-0 small">Total (matching filters)</p>
+          <span className="money fs-4 fw-semibold">{formatCurrency(totalAmount)}</span>
+          {totalCount > 0 && <div className="text-muted small">across {totalCount} expense{totalCount === 1 ? '' : 's'}</div>}
         </div>
         <button type="button" className="btn btn-secondary d-flex align-items-center gap-2" onClick={openAdd}>
           <Icon name="plus" size={18} />
@@ -221,6 +233,20 @@ export default function Expenses() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {!loading && totalPages > 1 && (
+            <div className="d-flex justify-content-between align-items-center mt-3">
+              <span className="text-muted small">Page {page} of {totalPages}</span>
+              <div className="d-flex gap-2">
+                <button type="button" className="btn btn-sm btn-light" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                  Previous
+                </button>
+                <button type="button" className="btn btn-sm btn-light" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                  Next
+                </button>
+              </div>
             </div>
           )}
         </div>
